@@ -1,0 +1,81 @@
+:root {
+  --space-3xs: 2px;
+  --space-2xs: 4px;
+  --space-xs: 8px;
+  --space-sm: 12px;
+  --space-md: 16px;
+  --space-lg: 24px;
+  --space-xl: 36px;
+  --space-2xl: 56px;
+  --space-3xl: 80px;
+  --space-4xl: 120px;
+
+  --text-xs: 0.78rem;
+  --text-sm: 0.875rem;
+  --text-md: 0.9375rem;
+  --text-lg: 1.125rem;
+  --text-xl: 1.35rem;
+  --text-2xl: 1.75rem;
+  --text-3xl: 2.05rem;
+  --text-display-s: 1.35rem;
+  --text-display: 1.75rem;
+  --text-section: 1.125rem;
+  --text-title: 0.9375rem;
+  --text-lead: 0.9375rem;
+
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-in: cubic-bezier(0.7, 0, 0.84, 0);
+  --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+  --dur-micro: 110ms;
+  --dur-short: 180ms;
+  --dur-long: 320ms;
+
+  --container: 1440px;
+  --gutter: 28px;
+  --gap-columns: 14px;
+  --section-gap-s: 20px;
+  --section-gap: 28px;
+  --section-gap-l: 40px;
+
+  --z-base: 1;
+  --z-raised: 10;
+  --z-dropdown: 100;
+  --z-sticky: 200;
+  --z-sticky-nav: 300;
+  --z-modal: 400;
+  --z-toast: 500;
+  --z-tooltip: 600;
+
+  --color-paper: oklch(13% 0.004 270);
+  --color-paper-2: oklch(17.5% 0.005 270);
+  --color-paper-3: oklch(22.5% 0.006 270);
+  --color-row-hover: oklch(16% 0.005 270);
+  --color-input: oklch(15% 0.004 270);
+
+  --color-ink: oklch(95% 0.004 270);
+  --color-ink-2: oklch(82% 0.005 270);
+  --color-muted: oklch(63% 0.008 270);
+
+  --color-rule: oklch(23.5% 0.006 270);
+  --color-rule-strong: oklch(35% 0.008 270);
+
+  --color-accent: oklch(93% 0.005 270);
+  --color-accent-ink: oklch(13% 0.004 270);
+  --color-focus: oklch(78% 0.1 245);
+
+  --color-error: oklch(64% 0.18 25);
+  --color-success: oklch(74% 0.13 155);
+  --color-warning: oklch(78% 0.13 80);
+  --color-info: oklch(75% 0.11 230);
+
+  --font-display: "Rethink Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-body: "Rethink Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-outlier: "JetBrains Mono", ui-monospace, monospace;
+
+  --radius-card: 8px;
+  --radius-control: 6px;
+  --radius-pill: 999px;
+  --rule-hair: 1px;
+  --shadow-card: none;
+  --tracking-display: -0.02em;
+}

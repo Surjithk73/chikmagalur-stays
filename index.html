@@ -1,0 +1,192 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Chikmagalur to Kalasa Stays</title>
+  <meta name="description" content="Dark-mode accommodation shortlist and triage ledger for 631 stays between Chikmagalur and Kalasa/Samse.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&family=Rethink+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="topbar-title-group">
+        <h1 class="app-title">Chikmagalur to Kalasa stays</h1>
+        <span id="syncStatus" class="sync-badge" data-state="loading" aria-live="polite">Loading stays…</span>
+      </div>
+      <div class="topbar-actions">
+        <button type="button" id="syncNowBtn" class="btn" title="Force cloud sync between laptop and phone">
+          <svg class="tile-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M21 12a9 9 0 0 0-15.5-6.36L3 8"/>
+            <path d="M3 3v5h5"/>
+            <path d="M3 12a9 9 0 0 0 15.5 6.36L21 16"/>
+            <path d="M16 16h5v5"/>
+          </svg>
+          <span>Sync</span>
+        </button>
+        <button type="button" id="exportCsvBtn" class="btn" title="Download current non-deleted list as CSV">
+          <svg class="tile-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+            <polyline points="7 10 12 15 17 10"/>
+            <line x1="12" y1="15" x2="12" y2="3"/>
+          </svg>
+          <span>Export CSV</span>
+        </button>
+        <button type="button" id="deleteReviewedBtn" class="btn btn-danger" disabled title="Permanently delete all rows marked Reviewed">
+          <svg class="tile-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <polyline points="3 6 5 6 21 6"/>
+            <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/>
+            <path d="M10 11v6"/>
+            <path d="M14 11v6"/>
+          </svg>
+          <span id="deleteReviewedLabel">Delete reviewed</span>
+        </button>
+      </div>
+    </header>
+
+    <main>
+      <section class="status-grid" aria-label="Filter by review status">
+        <button type="button" class="status-tile" data-bucket="unreviewed" aria-pressed="false" title="Click for adding filter">
+          <span class="tile-count" id="countUnreviewed">631</span>
+          <span class="tile-label-row">
+            <svg class="tile-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="11" cy="11" r="7"/>
+              <line x1="21" y1="21" x2="16.65" y2="16.65"/>
+            </svg>
+            <span>Unreviewed</span>
+          </span>
+        </button>
+
+        <button type="button" class="status-tile" data-bucket="Shortlist" aria-pressed="false" title="Click for adding filter">
+          <span class="tile-count" id="countShortlist">0</span>
+          <span class="tile-label-row">
+            <svg class="tile-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <polyline points="20 6 9 17 4 12"/>
+            </svg>
+            <span>Shortlist</span>
+          </span>
+        </button>
+
+        <button type="button" class="status-tile" data-bucket="Backup" aria-pressed="false" title="Click for adding filter">
+          <span class="tile-count" id="countBackup">0</span>
+          <span class="tile-label-row">
+            <svg class="tile-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M6 2h12v6l-4 4 4 4v6H6v-6l4-4-4-4V2z"/>
+            </svg>
+            <span>Backup</span>
+          </span>
+        </button>
+
+        <button type="button" class="status-tile" data-bucket="Available" aria-pressed="false" title="Click for adding filter">
+          <span class="tile-count" id="countAvailable">0</span>
+          <span class="tile-label-row">
+            <svg class="tile-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.12.96.36 1.9.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.91.34 1.85.58 2.81.7A2 2 0 0 1 22 16.92z"/>
+            </svg>
+            <span>Available</span>
+          </span>
+        </button>
+
+        <button type="button" class="status-tile" data-bucket="reviewed" aria-pressed="false" title="Click for adding filter">
+          <span class="tile-count" id="countReviewed">0</span>
+          <span class="tile-label-row">
+            <svg class="tile-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M17 3a2.83 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/>
+            </svg>
+            <span>Reviewed</span>
+          </span>
+        </button>
+      </section>
+
+      <section class="toolbar" aria-label="Search and filter controls">
+        <div class="search-wrap">
+          <label for="searchInput" class="visually-hidden">Search stays</label>
+          <input type="search" id="searchInput" class="search-input" placeholder="Place name, village, category, phone…" autocomplete="off">
+          <button type="button" id="clearSearchBtn" class="search-clear" hidden aria-label="Clear search">
+            <svg class="tile-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <line x1="18" y1="6" x2="6" y2="18"/>
+              <line x1="6" y1="6" x2="18" y2="18"/>
+            </svg>
+          </button>
+        </div>
+
+        <div class="toolbar-controls">
+          <label for="corridorSelect" class="visually-hidden">Filter by corridor</label>
+          <select id="corridorSelect" class="control-select">
+            <option value="">All corridors</option>
+          </select>
+
+          <label for="categorySelect" class="visually-hidden">Filter by category</label>
+          <select id="categorySelect" class="control-select">
+            <option value="">All categories</option>
+          </select>
+
+          <label for="sortSelect" class="visually-hidden">Sort stays</label>
+          <select id="sortSelect" class="control-select">
+            <option value="queue">Unreviewed first, most reviews</option>
+            <option value="reviews">Most reviews</option>
+            <option value="rating">Highest rating</option>
+            <option value="corridor">Corridor and village</option>
+            <option value="name">Place name A to Z</option>
+          </select>
+        </div>
+      </section>
+
+      <section class="ledger-frame" aria-label="Accommodations list">
+        <table class="ledger-table">
+          <thead>
+            <tr>
+              <th scope="col" class="col-check">
+                <button type="button" id="toggleAllVisibleBtn" class="check-btn" role="checkbox" aria-checked="false" aria-label="Mark all visible rows reviewed" title="Mark or unmark all visible rows reviewed">
+                  <span class="check-box-visual" aria-hidden="true"></span>
+                </button>
+              </th>
+              <th scope="col">Status</th>
+              <th scope="col">Place name</th>
+              <th scope="col">Links</th>
+              <th scope="col">Phone</th>
+              <th scope="col" class="col-num">Rating</th>
+              <th scope="col" class="col-num">Reviews</th>
+              <th scope="col">Category</th>
+              <th scope="col">Nearest area</th>
+              <th scope="col">Corridor</th>
+              <th scope="col" class="col-actions"><span class="visually-hidden">Delete</span></th>
+            </tr>
+          </thead>
+          <tbody id="staysTbody">
+            <tr>
+              <td colspan="11">
+                <div class="state-panel">
+                  <p class="state-title">Loading 631 stays</p>
+                  <p class="state-desc">Preparing Chikmagalur to Kalasa accommodation records and syncing device state.</p>
+                </div>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </section>
+
+      <footer class="footer-bar">
+        <span id="resultsSummary">Showing 631 stays</span>
+        <span>Double-click any name, phone, category, or village cell to edit inline.</span>
+      </footer>
+    </main>
+  </div>
+
+  <div id="undoToast" class="toast" role="status" aria-live="polite" hidden>
+    <span id="undoToastText">Row deleted</span>
+    <button type="button" id="undoBtn" class="btn">Undo</button>
+  </div>
+
+  <noscript>
+    <div class="app-shell">
+      <p>Enable JavaScript to filter, edit, sync, and delete accommodation rows across your devices.</p>
+    </div>
+  </noscript>
+
+  <script src="./app.js" defer></script>
+</body>
+</html>
