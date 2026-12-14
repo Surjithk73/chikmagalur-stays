@@ -42,6 +42,7 @@
     toggleAllVisibleBtn: document.getElementById("toggleAllVisibleBtn"),
     tbody: document.getElementById("staysTbody"),
     resultsSummary: document.getElementById("resultsSummary"),
+    restoreLastDeletedBtn: document.getElementById("restoreLastDeletedBtn"),
     undoToast: document.getElementById("undoToast"),
     undoToastText: document.getElementById("undoToastText"),
     undoBtn: document.getElementById("undoBtn")
@@ -390,7 +391,7 @@
     if (loadError) {
       els.tbody.innerHTML = `
         <tr>
-          <td colspan="11">
+          <td colspan="10">
             <div class="state-panel">
               <p class="state-title">Could not load stays dataset</p>
               <p class="state-desc">${escapeHtml(loadError)}</p>
@@ -415,11 +416,23 @@
       ? `Showing all ${active.length} active stays`
       : `Showing ${visible.length} of ${active.length} active stays`;
 
+    const deletedEntries = Object.entries(rowMeta)
+      .filter(([, m]) => m && m.deleted)
+      .sort((a, b) => Number((b[1] && b[1].ts) || 0) - Number((a[1] && a[1].ts) || 0));
+    if (els.restoreLastDeletedBtn) {
+      els.restoreLastDeletedBtn.hidden = deletedEntries.length === 0;
+      if (deletedEntries.length > 0) {
+        const lastBase = baseStays.find((s) => s.id === deletedEntries[0][0]);
+        const lastName = (deletedEntries[0][1].edits && deletedEntries[0][1].edits.name) || (lastBase && lastBase.name) || "row";
+        els.restoreLastDeletedBtn.textContent = `Restore "${lastName}" (${deletedEntries.length} deleted)`;
+      }
+    }
+
     if (visible.length === 0) {
       const hasFilter = Boolean(filters.bucket || filters.corridor || filters.category || filters.q.trim());
       els.tbody.innerHTML = `
         <tr>
-          <td colspan="11">
+          <td colspan="10">
             <div class="state-panel">
               <p class="state-title">${hasFilter ? "No stays match the active filters" : "No stays remaining in the list"}</p>
               <p class="state-desc">${hasFilter ? "Clear one or more filters to view the rest of your accommodation list." : "All rows have been deleted."}</p>
@@ -494,12 +507,12 @@
           </td>
           <td data-edit-field="area">
             <div class="editable-cell">
-              <span class="cell-text-clip" title="${escapeHtml(item.area)}">${escapeHtml(item.area)}</span>
+              <div>
+                <span class="cell-text-clip" title="${escapeHtml(item.area)}">${escapeHtml(item.area)}</span>
+                <span class="loc-sub" title="${escapeHtml(item.cor)}">${escapeHtml(shortCorridor(item.cor))}</span>
+              </div>
               <button type="button" class="edit-trigger js-edit-btn" aria-label="Edit nearest village" title="Edit area">${SVG_EDIT}</button>
             </div>
-          </td>
-          <td>
-            <span class="cell-text-clip" title="${escapeHtml(item.cor)}">${escapeHtml(shortCorridor(item.cor))}</span>
           </td>
           <td class="col-actions">
             <button type="button" class="delete-row-btn js-delete-row" aria-label="Delete ${escapeHtml(item.name)}" title="Delete row">${SVG_TRASH}</button>
@@ -710,6 +723,22 @@
       schedulePush();
       renderAll();
     });
+
+    if (els.restoreLastDeletedBtn) {
+      els.restoreLastDeletedBtn.addEventListener("click", () => {
+        const deletedEntries = Object.entries(rowMeta)
+          .filter(([, m]) => m && m.deleted)
+          .sort((a, b) => Number((b[1] && b[1].ts) || 0) - Number((a[1] && a[1].ts) || 0));
+        if (deletedEntries.length === 0) return;
+        const [lastId] = deletedEntries[0];
+        updateRowMeta(lastId, (m) => {
+          m.deleted = false;
+          return m;
+        });
+        schedulePush();
+        renderAll();
+      });
+    }
 
     els.syncNowBtn.addEventListener("click", () => {
       pullAndMergeCloud(true);

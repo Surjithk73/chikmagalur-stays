@@ -251,7 +251,7 @@
 
 .ledger-table {
   width: 100%;
-  min-width: 980px;
+  min-width: 860px;
   border-collapse: collapse;
   font-size: var(--text-sm);
 }
@@ -261,7 +261,7 @@
   top: 0;
   z-index: var(--z-raised);
   height: 44px;
-  padding: var(--space-xs) var(--space-sm);
+  padding: var(--space-xs);
   background-color: var(--color-paper-2);
   border-bottom: var(--rule-hair) solid var(--color-rule);
   color: var(--color-muted);
@@ -314,7 +314,7 @@
 
 .ledger-table tbody td {
   height: 48px;
-  padding: var(--space-xs) var(--space-sm);
+  padding: var(--space-xs);
   color: var(--color-ink-2);
   vertical-align: middle;
 }
@@ -367,17 +367,47 @@
 .place-name-text {
   color: var(--color-ink);
   font-weight: 500;
-  max-width: 270px;
+  max-width: 220px;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
 .cell-text-clip {
-  max-width: 190px;
+  max-width: 156px;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+.loc-sub {
+  display: block;
+  font-size: var(--text-xs);
+  color: var(--color-muted);
+  max-width: 172px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.footer-left {
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+}
+
+.btn-inline-link {
+  padding: 0;
+  background: transparent;
+  border: 0;
+  color: var(--color-ink-2);
+  font-size: var(--text-xs);
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.btn-inline-link:hover {
+  color: var(--color-ink);
 }
 
 .edit-trigger {

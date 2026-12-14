@@ -126,7 +126,7 @@
 
           <label for="sortSelect" class="visually-hidden">Sort stays</label>
           <select id="sortSelect" class="control-select">
-            <option value="queue">Unreviewed first, most reviews</option>
+            <option value="queue">Unreviewed first</option>
             <option value="reviews">Most reviews</option>
             <option value="rating">Highest rating</option>
             <option value="corridor">Corridor and village</option>
@@ -151,14 +151,13 @@
               <th scope="col" class="col-num">Rating</th>
               <th scope="col" class="col-num">Reviews</th>
               <th scope="col">Category</th>
-              <th scope="col">Nearest area</th>
-              <th scope="col">Corridor</th>
+              <th scope="col">Location</th>
               <th scope="col" class="col-actions"><span class="visually-hidden">Delete</span></th>
             </tr>
           </thead>
           <tbody id="staysTbody">
             <tr>
-              <td colspan="11">
+              <td colspan="10">
                 <div class="state-panel">
                   <p class="state-title">Loading 631 stays</p>
                   <p class="state-desc">Preparing Chikmagalur to Kalasa accommodation records and syncing device state.</p>
@@ -170,8 +169,11 @@
       </section>
 
       <footer class="footer-bar">
-        <span id="resultsSummary">Showing 631 stays</span>
-        <span>Double-click any name, phone, category, or village cell to edit inline.</span>
+        <div class="footer-left">
+          <span id="resultsSummary">Showing 631 stays</span>
+          <button type="button" id="restoreLastDeletedBtn" class="btn-inline-link" hidden>Undo last delete</button>
+        </div>
+        <span>Double-click any name, phone, category, or location cell to edit inline.</span>
       </footer>
     </main>
   </div>
