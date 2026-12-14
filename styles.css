@@ -251,9 +251,24 @@
 
 .ledger-table {
   width: 100%;
-  min-width: 860px;
+  min-width: 960px;
+  table-layout: fixed;
   border-collapse: collapse;
   font-size: var(--text-sm);
+}
+
+.ledger-table th:nth-child(1), .ledger-table td:nth-child(1) { width: 40px; }
+.ledger-table th:nth-child(2), .ledger-table td:nth-child(2) { width: 114px; }
+.ledger-table th:nth-child(4), .ledger-table td:nth-child(4) { width: 196px; }
+.ledger-table th:nth-child(5), .ledger-table td:nth-child(5) { width: 148px; }
+.ledger-table th:nth-child(6), .ledger-table td:nth-child(6) { width: 58px; }
+.ledger-table th:nth-child(7), .ledger-table td:nth-child(7) { width: 68px; }
+.ledger-table th:nth-child(8), .ledger-table td:nth-child(8) { width: 122px; }
+.ledger-table th:nth-child(9), .ledger-table td:nth-child(9) { width: 176px; }
+.ledger-table th:nth-child(10), .ledger-table td:nth-child(10) { width: 44px; }
+
+.ledger-table tbody td {
+  overflow: hidden;
 }
 
 .ledger-table thead th {
@@ -367,14 +382,15 @@
 .place-name-text {
   color: var(--color-ink);
   font-weight: 500;
-  max-width: 220px;
+  min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
 .cell-text-clip {
-  max-width: 156px;
+  display: block;
+  min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -384,7 +400,7 @@
   display: block;
   font-size: var(--text-xs);
   color: var(--color-muted);
-  max-width: 172px;
+  min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -486,8 +502,8 @@
 }
 
 .ext-link {
-  height: 28px;
-  padding-inline: var(--space-xs);
+  height: 26px;
+  padding-inline: var(--space-2xs);
   display: inline-flex;
   align-items: center;
   gap: var(--space-2xs);

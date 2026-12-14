@@ -1,8 +1,10 @@
 (() => {
   "use strict";
 
-  const CLOUD_SYNC_URL = "https://api.restful-api.dev/objects/ff808181a2289a8e01a2758947e965e3";
-  const LOCAL_KEY = "ckm_kalasa_stays_meta_v1";
+  const NTFY_TOPIC = "ckm_stays_live_83f4a19d7e2b60c5";
+  const NTFY_BASE = `https://ntfy.sh/${NTFY_TOPIC}`;
+  const LOCAL_KEY = "ckm_kalasa_stays_meta_v2";
+  const CLIENT_ID = Math.random().toString(36).slice(2, 10);
   const STATUS_OPTIONS = ["Unreviewed", "Shortlist", "Backup", "Available", "Full"];
 
   let baseStays = [];
@@ -11,6 +13,7 @@
   let syncTimer = null;
   let syncInFlight = false;
   let pendingPush = false;
+  let sseConn = null;
   let undoStack = null;
   let undoTimeout = null;
 
@@ -104,59 +107,113 @@
     }
   }
 
-  function mergeMetaMaps(localMap, remoteMap) {
-    const merged = {};
-    let changedLocal = false;
-    let localAhead = false;
-    const keys = new Set([...Object.keys(localMap || {}), ...Object.keys(remoteMap || {})]);
+  function encodeStateChar(m) {
+    if (!m) return "0";
+    if (m.deleted) return "X";
+    const st = m.status || "Unreviewed";
+    const rev = Boolean(m.reviewed) || st === "Full";
+    if (st === "Full") return "F";
+    if (st === "Shortlist") return rev ? "s" : "S";
+    if (st === "Backup") return rev ? "b" : "B";
+    if (st === "Available") return rev ? "a" : "A";
+    return rev ? "1" : "0";
+  }
 
-    for (const id of keys) {
-      const l = localMap ? localMap[id] : undefined;
-      const r = remoteMap ? remoteMap[id] : undefined;
-      if (l && !r) {
-        merged[id] = l;
-        localAhead = true;
-      } else if (!l && r) {
-        merged[id] = r;
-        changedLocal = true;
-      } else if (l && r) {
-        const lTs = Number(l.ts || 0);
-        const rTs = Number(r.ts || 0);
-        if (rTs > lTs) {
-          merged[id] = r;
-          changedLocal = true;
-        } else if (lTs > rTs) {
-          merged[id] = l;
-          localAhead = true;
-        } else {
-          merged[id] = l;
-        }
+  function decodeStateChar(ch) {
+    switch (ch) {
+      case "X": return { deleted: true, reviewed: false, status: "Unreviewed" };
+      case "F": return { deleted: false, reviewed: true, status: "Full" };
+      case "S": return { deleted: false, reviewed: false, status: "Shortlist" };
+      case "s": return { deleted: false, reviewed: true, status: "Shortlist" };
+      case "B": return { deleted: false, reviewed: false, status: "Backup" };
+      case "b": return { deleted: false, reviewed: true, status: "Backup" };
+      case "A": return { deleted: false, reviewed: false, status: "Available" };
+      case "a": return { deleted: false, reviewed: true, status: "Available" };
+      case "1": return { deleted: false, reviewed: true, status: "Unreviewed" };
+      default: return null;
+    }
+  }
+
+  function encodeCompactPayload() {
+    let vec = "";
+    const edits = {};
+    for (let i = 0; i < baseStays.length; i++) {
+      const id = baseStays[i].id;
+      const m = rowMeta[id];
+      vec += encodeStateChar(m);
+      if (m && m.edits && Object.keys(m.edits).length > 0) {
+        const e = {};
+        if (m.edits.name !== undefined) e.n = m.edits.name;
+        if (m.edits.ph !== undefined) e.p = m.edits.ph;
+        if (m.edits.cat !== undefined) e.c = m.edits.cat;
+        if (m.edits.area !== undefined) e.a = m.edits.area;
+        if (Object.keys(e).length > 0) edits[i] = e;
       }
     }
-    return { merged, changedLocal, localAhead };
+    return JSON.stringify({ v: 1, cid: CLIENT_ID, ts: Date.now(), vec, edits });
   }
 
-  function setSyncLabel(text, state) {
-    els.syncStatus.textContent = text;
-    els.syncStatus.dataset.state = state;
+  function snapshotToMetaMap(msgObj) {
+    const out = {};
+    if (!msgObj || typeof msgObj.vec !== "string" || baseStays.length === 0) return out;
+    const ts = Number(msgObj.ts || 0);
+    const vec = msgObj.vec;
+    const editsMap = msgObj.edits || {};
+    const len = Math.min(vec.length, baseStays.length);
+    for (let i = 0; i < len; i++) {
+      const dec = decodeStateChar(vec[i]);
+      const rawEd = editsMap[i];
+      if (!dec && !rawEd) continue;
+      const id = baseStays[i].id;
+      const entry = {
+        ts,
+        deleted: dec ? dec.deleted : false,
+        reviewed: dec ? dec.reviewed : false,
+        status: dec ? dec.status : "Unreviewed"
+      };
+      if (rawEd) {
+        entry.edits = {};
+        if (rawEd.n !== undefined) entry.edits.name = rawEd.n;
+        if (rawEd.p !== undefined) entry.edits.ph = rawEd.p;
+        if (rawEd.c !== undefined) entry.edits.cat = rawEd.c;
+        if (rawEd.a !== undefined) entry.edits.area = rawEd.a;
+      }
+      out[id] = entry;
+    }
+    return out;
   }
 
-  async function pullAndMergeCloud(pushIfLocalAhead = true) {
-    if (syncInFlight) return;
-    syncInFlight = true;
-    setSyncLabel("Syncing…", "loading");
+  function applyRemoteMessage(rawMsgStr) {
     try {
-      const res = await fetch(CLOUD_SYNC_URL, {
-        method: "GET",
-        headers: { Accept: "application/json" },
-        cache: "no-store"
-      });
-      if (!res.ok) throw new Error(`Sync HTTP ${res.status}`);
-      const payload = await res.json();
-      const remoteMeta = payload && payload.data && typeof payload.data.rowMeta === "object" ? payload.data.rowMeta : {};
-      const { merged, changedLocal, localAhead } = mergeMetaMaps(rowMeta, remoteMeta);
-      rowMeta = merged;
-      if (changedLocal) {
+      const parsed = JSON.parse(rawMsgStr);
+      if (!parsed || parsed.v !== 1 || parsed.cid === CLIENT_ID) return false;
+      const remoteMap = snapshotToMetaMap(parsed);
+      const remoteTs = Number(parsed.ts || 0);
+      // Also account for rows reset back to '0' in newer remote snapshot
+      let changed = false;
+      for (let i = 0; i < baseStays.length; i++) {
+        const id = baseStays[i].id;
+        const l = rowMeta[id];
+        const r = remoteMap[id];
+        const lTs = l ? Number(l.ts || 0) : 0;
+        if (remoteTs > lTs) {
+          if (r) {
+            const same = l &&
+              Boolean(l.deleted) === Boolean(r.deleted) &&
+              Boolean(l.reviewed) === Boolean(r.reviewed) &&
+              (l.status || "Unreviewed") === (r.status || "Unreviewed") &&
+              JSON.stringify(l.edits || {}) === JSON.stringify(r.edits || {});
+            if (!same) {
+              rowMeta[id] = r;
+              changed = true;
+            }
+          } else if (l) {
+            delete rowMeta[id];
+            changed = true;
+          }
+        }
+      }
+      if (changed) {
         saveLocalMeta();
         if (!document.querySelector(".inline-input")) {
           renderAll();
@@ -164,12 +221,79 @@
           renderCountsAndControls();
         }
       }
+      return changed;
+    } catch {
+      return false;
+    }
+  }
+
+  function setSyncLabel(text, state) {
+    els.syncStatus.textContent = text;
+    els.syncStatus.dataset.state = state;
+  }
+
+  function connectLiveSse() {
+    if (sseConn || typeof EventSource === "undefined") return;
+    try {
+      sseConn = new EventSource(`${NTFY_BASE}/sse`);
+      sseConn.addEventListener("message", (ev) => {
+        if (!ev.data) return;
+        try {
+          const env = JSON.parse(ev.data);
+          if (env && env.event === "message" && env.message) {
+            applyRemoteMessage(env.message);
+            setSyncLabel("Synced across devices", "synced");
+          }
+        } catch {
+          // Ignore non-JSON control frames
+        }
+      });
+      sseConn.onerror = () => {
+        // Browser auto-reconnects EventSource
+      };
+    } catch {
+      sseConn = null;
+    }
+  }
+
+  async function pullAndMergeCloud(pushIfLocalAhead = true) {
+    if (syncInFlight || baseStays.length === 0) return;
+    syncInFlight = true;
+    setSyncLabel("Syncing…", "loading");
+    try {
+      const res = await fetch(`${NTFY_BASE}/json?poll=1&since=12h`, {
+        method: "GET",
+        cache: "no-store"
+      });
+      if (!res.ok) throw new Error(`Sync HTTP ${res.status}`);
+      const text = await res.text();
+      const lines = text.trim().split("\n").filter(Boolean);
+      let latestRemoteTs = 0;
+
+      for (const line of lines) {
+        try {
+          const env = JSON.parse(line);
+          if (env && env.event === "message" && env.message) {
+            const inner = JSON.parse(env.message);
+            if (inner && Number(inner.ts || 0) > latestRemoteTs) {
+              latestRemoteTs = Number(inner.ts || 0);
+            }
+            applyRemoteMessage(env.message);
+          }
+        } catch {
+          // Skip malformed lines
+        }
+      }
+
+      const maxLocalTs = Object.values(rowMeta).reduce((acc, m) => Math.max(acc, Number((m && m.ts) || 0)), 0);
       syncInFlight = false;
-      if (localAhead && pushIfLocalAhead) {
-        await pushToCloud();
+
+      if (pushIfLocalAhead && maxLocalTs > latestRemoteTs && Object.keys(rowMeta).length > 0) {
+        await pushToCloud(false);
       } else {
         setSyncLabel("Synced across devices", "synced");
       }
+      connectLiveSse();
     } catch {
       syncInFlight = false;
       setSyncLabel("Saved locally (offline)", "error");
@@ -177,6 +301,7 @@
   }
 
   async function pushToCloud(useKeepalive = false) {
+    if (baseStays.length === 0) return;
     if (syncInFlight) {
       pendingPush = true;
       return;
@@ -185,34 +310,13 @@
     pendingPush = false;
     setSyncLabel("Saving…", "loading");
     try {
-      // Pull first so we never clobber concurrent edits from the other device
-      const getRes = await fetch(CLOUD_SYNC_URL, {
-        method: "GET",
-        headers: { Accept: "application/json" },
-        cache: "no-store"
-      });
-      if (getRes.ok) {
-        const currentPayload = await getRes.json();
-        const remoteMeta = currentPayload && currentPayload.data && typeof currentPayload.data.rowMeta === "object"
-          ? currentPayload.data.rowMeta
-          : {};
-        const { merged, changedLocal } = mergeMetaMaps(rowMeta, remoteMeta);
-        rowMeta = merged;
-        if (changedLocal) {
-          saveLocalMeta();
-        }
-      }
-
-      const putRes = await fetch(CLOUD_SYNC_URL, {
-        method: "PUT",
+      const body = encodeCompactPayload();
+      const postRes = await fetch(NTFY_BASE, {
+        method: "POST",
         keepalive: useKeepalive,
-        headers: { "Content-Type": "application/json", Accept: "application/json" },
-        body: JSON.stringify({
-          name: "ckm-kalasa-stays-v1",
-          data: { version: 1, updatedAt: Date.now(), rowMeta }
-        })
+        body
       });
-      if (!putRes.ok) throw new Error(`PUT HTTP ${putRes.status}`);
+      if (!postRes.ok) throw new Error(`POST HTTP ${postRes.status}`);
       syncInFlight = false;
       setSyncLabel("Synced across devices", "synced");
       if (pendingPush) {
@@ -229,7 +333,7 @@
     if (syncTimer) clearTimeout(syncTimer);
     syncTimer = setTimeout(() => {
       pushToCloud(false);
-    }, 350);
+    }, 900);
   }
 
   function getHydratedStay(base) {
