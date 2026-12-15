@@ -1,7 +1,7 @@
 (() => {
   "use strict";
 
-  const NTFY_TOPIC = "ckm_stays_live_83f4a19d7e2b60c5";
+  const NTFY_TOPIC = "ckm_stays_v2_91e3c74a5d2f80b6";
   const NTFY_BASE = `https://ntfy.sh/${NTFY_TOPIC}`;
   const LOCAL_KEY = "ckm_kalasa_stays_meta_v2";
   const CLIENT_ID = Math.random().toString(36).slice(2, 10);
@@ -135,36 +135,38 @@
   }
 
   function encodeCompactPayload() {
-    let vec = "";
+    const st = {};
     const edits = {};
-    for (let i = 0; i < baseStays.length; i++) {
-      const id = baseStays[i].id;
-      const m = rowMeta[id];
-      vec += encodeStateChar(m);
-      if (m && m.edits && Object.keys(m.edits).length > 0) {
+    const validIds = new Set(baseStays.map((s) => s.id));
+    for (const [id, m] of Object.entries(rowMeta)) {
+      if (!validIds.has(id) || !m) continue;
+      const k = id.replace(/^STAY-/, "");
+      const ch = encodeStateChar(m);
+      if (ch !== "0") st[k] = ch;
+      if (m.edits && Object.keys(m.edits).length > 0) {
         const e = {};
         if (m.edits.name !== undefined) e.n = m.edits.name;
         if (m.edits.ph !== undefined) e.p = m.edits.ph;
         if (m.edits.cat !== undefined) e.c = m.edits.cat;
         if (m.edits.area !== undefined) e.a = m.edits.area;
-        if (Object.keys(e).length > 0) edits[i] = e;
+        if (Object.keys(e).length > 0) edits[k] = e;
       }
     }
-    return JSON.stringify({ v: 1, cid: CLIENT_ID, ts: Date.now(), vec, edits });
+    return JSON.stringify({ v: 2, cid: CLIENT_ID, ts: Date.now(), st, edits });
   }
 
   function snapshotToMetaMap(msgObj) {
     const out = {};
-    if (!msgObj || typeof msgObj.vec !== "string" || baseStays.length === 0) return out;
+    if (!msgObj || msgObj.v !== 2 || baseStays.length === 0) return out;
     const ts = Number(msgObj.ts || 0);
-    const vec = msgObj.vec;
+    const stMap = msgObj.st || {};
     const editsMap = msgObj.edits || {};
-    const len = Math.min(vec.length, baseStays.length);
-    for (let i = 0; i < len; i++) {
-      const dec = decodeStateChar(vec[i]);
-      const rawEd = editsMap[i];
+    const keys = new Set([...Object.keys(stMap), ...Object.keys(editsMap)]);
+    for (const k of keys) {
+      const id = k.startsWith("STAY-") ? k : `STAY-${k}`;
+      const dec = stMap[k] ? decodeStateChar(stMap[k]) : null;
+      const rawEd = editsMap[k];
       if (!dec && !rawEd) continue;
-      const id = baseStays[i].id;
       const entry = {
         ts,
         deleted: dec ? dec.deleted : false,
@@ -186,10 +188,9 @@
   function applyRemoteMessage(rawMsgStr) {
     try {
       const parsed = JSON.parse(rawMsgStr);
-      if (!parsed || parsed.v !== 1 || parsed.cid === CLIENT_ID) return false;
+      if (!parsed || parsed.v !== 2 || parsed.cid === CLIENT_ID) return false;
       const remoteMap = snapshotToMetaMap(parsed);
       const remoteTs = Number(parsed.ts || 0);
-      // Also account for rows reset back to '0' in newer remote snapshot
       let changed = false;
       for (let i = 0; i < baseStays.length; i++) {
         const id = baseStays[i].id;
@@ -520,8 +521,9 @@
       ? `Showing all ${active.length} active stays`
       : `Showing ${visible.length} of ${active.length} active stays`;
 
+    const baseIdSet = new Set(baseStays.map((s) => s.id));
     const deletedEntries = Object.entries(rowMeta)
-      .filter(([, m]) => m && m.deleted)
+      .filter(([id, m]) => baseIdSet.has(id) && m && m.deleted)
       .sort((a, b) => Number((b[1] && b[1].ts) || 0) - Number((a[1] && a[1].ts) || 0));
     if (els.restoreLastDeletedBtn) {
       els.restoreLastDeletedBtn.hidden = deletedEntries.length === 0;
@@ -830,8 +832,9 @@
 
     if (els.restoreLastDeletedBtn) {
       els.restoreLastDeletedBtn.addEventListener("click", () => {
+        const baseIdSet = new Set(baseStays.map((s) => s.id));
         const deletedEntries = Object.entries(rowMeta)
-          .filter(([, m]) => m && m.deleted)
+          .filter(([id, m]) => baseIdSet.has(id) && m && m.deleted)
           .sort((a, b) => Number((b[1] && b[1].ts) || 0) - Number((a[1] && a[1].ts) || 0));
         if (deletedEntries.length === 0) return;
         const [lastId] = deletedEntries[0];
